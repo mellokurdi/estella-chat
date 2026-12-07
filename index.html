@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+
+<html lang="en" dir="ltr">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Estella Chat</title>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+<style>
+
+:root {
+
+  --primary:#008069;
+
+  --dark:#005c4b;
+
+  --bg:#efeae2;
+
+  --outgoing:#d9fdd3;
+
+  --incoming:#fff;
+
+  --text:#111b21;
+
+  --muted:#667781;
+
+}
+
+* {
+
+  box-sizing:border-box;
+
+  margin:0;
+
+  padding:0;
+
+  font-family:Segoe UI,Tahoma,sans-serif;
+
+}
+
+body {
+
+  background:#d1d7db;
+
+  min-height:100vh;
+
+  display:flex;
+
+  justify-content:center;
+
+  align-items:center;
+
+  padding:12px;
+
+  color:var(--text);
+
+}
+
+.app {
+
+  width:100%;
+
+  max-width:460px;
+
+  height:92vh;
+
+  max-height:820px;
+
+  background:var(--bg);
+
+  border-radius:14px;
+
+  overflow:hidden;
+
+  display:flex;
+
+  flex-direction:column;
+
+  box-shadow:0 10px 30px #0002;
+
+}
+
+.header {
+
+  background:var(--primary);
+
+  color:white;
+
+  padding:15px;
+
+  display:flex;
+
+  justify-content:space-between;
+
+  align-items:center;
+
+}
+
+.brand h1 {font-size:19px}
+
+.brand p {font-size:12px;margin-top:3px}
+
+button {cursor:pointer}
+
+.qr-btn {
+
+  background:#ffffff25;
+
+  color:white;
+
+  border:1px solid #ffffff55;
+
+  padding:9px 13px;
+
+  border-radius:8px;
+
+}
+
+.messages {
+
+  flex:1;
+
+  overflow-y:auto;
+
+  padding:15px;
+
+  display:flex;
+
+  flex-direction:column;
+
+  gap:10px;
+
+}
+
+.system-msg {
+
+  align-self:center;
+
+  background:white;
+
+  color:var(--muted);
+
+  padding:6px 12px;
+
+  border-radius:8px;
+
+  font-size:12px;
+
+}
+
+.bubble {
+
+  max-width:80%;
+
+  padding:9px 11px;
+
+  border-radius:10px;
+
+  box-shadow:0 1px 2px #0002;
+
+  word-break:break-word;
+
+}
+
+.me {
+
+  align-self:flex-end;
+
+  background:var(--outgoing);
+
+}
+
+.other {
+
+  align-self:flex-start;
+
+  background:var(--incoming);
+
+}
+
+.sender-name {
+
+  color:var(--dark);
+
+  font-size:12px;
+
+  font-weight:bold;
+
+  margin-bottom:4px;
+
+}
+
+.bubble img {
+
+  max-width:100%;
+
+  max-height:260px;
+
+  border-radius:8px;
+
+  display:block;
+
+  margin-bottom:5px;
+
+}
+
+.msg-text {font-size:14px;line-height:1.5}
+
+.msg-time {
+
+  font-size:10px;
+
+  color:var(--muted);
+
+  text-align:right;
+
+  margin-top:4px;
+
+}
+
+.preview-bar {
+
+  display:none;
+
+  align-items:center;
+
+  justify-content:space-between;
+
+  background:#f0f2f5;
+
+  padding:9px;
+
+}
+
+.preview-bar.active {display:flex}
+
+.preview-bar img {
+
+  width:45px;
+
+  height:45px;
+
+  object-fit:cover;
+
+  border-radius:6px;
+
+}
+
+.input-bar {
+
+  background:#f0f2f5;
+
+  padding:10px;
+
+  display:flex;
+
+  gap:8px;
+
+  align-items:center;
+
+}
+
+.icon-btn {
+
+  border:0;
+
+  background:transparent;
+
+  font-size:21px;
+
+  padding:5px;
+
+}
+
+.msg-input {
+
+  flex:1;
+
+  min-width:0;
+
+  border:0;
+
+  outline:0;
+
+  background:white;
+
+  padding:11px;
+
+  border-radius:20px;
+
+}
+
+.send-btn {
+
+  background:var(--primary);
+
+  color:white;
+
+  border:0;
+
+  padding:10px 16px;
+
+  border-radius:20px;
+
+  font-weight:bold;
+
+}
+
+.modal {
+
+  position:fixed;
+
+  inset:0;
+
+  background:#0009;
+
+  display:none;
+
+  justify-content:center;
+
+  align-items:center;
+
+  padding:15px;
+
+  z-index:20;
+
+}
+
+.modal.open {display:flex}
+
+.modal-card {
+
+  background:white;
+
+  width:100%;
+
+  max-width:360px;
+
+  padding:20px;
+
+  border-radius:14px;
+
+  text-align:center;
+
+}
+
+.modal-card h2 {
+
+  color:var(--primary);
+
+  font-size:19px;
+
+  margin-bottom:10px;
+
+}
+
+.modal-card p {
+
+  color:var(--muted);
+
+  font-size:13px;
+
+  line-height:1.5;
+
+  margin-bottom:14px;
+
+}
+
+.modal-card input {
+
+  width:100%;
+
+  padding:11px;
+
+  border:1px solid #cbd5e1;
+
+  border-radius:8px;
+
+  margin-bottom:12px;
+
+}
+
+.btn-full {
+
+  width:100%;
+
+  padding:11px;
+
+  background:var(--primary);
+
+  color:white;
+
+  border:0;
+
+  border-radius:8px;
+
+  font-weight:bold;
+
+  margin-top:5px;
+
+}
+
+.btn-close {
+
+  background:#e2e8f0;
+
+  color:#1e293b;
+
+}
+
+.qr-img {
+
+  width:210px;
+
+  height:210px;
+
+  object-fit:contain;
+
+  margin:10px auto;
+
+  display:block;
+
+}
+
+.invite-box {
+
+  background:#f8fafc;
+
+  padding:10px;
+
+  border-radius:8px;
+
+  font-size:11px;
+
+  word-break:break-all;
+
+  margin-bottom:10px;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="app">
+    <header class="header">
+
+  <div class="brand">
+
+    <h1>Estella Chat</h1>
+
+    <p id="roomLabel">Room: Loading...</p>
+
+  </div>
+
+  <button class="qr-btn" id="openQrBtn">QR Code</button>
+
+</header>
+
+<main class="messages" id="messages"></main>
+
+<div class="preview-bar" id="previewBar">
+
+  <img id="previewImg" alt="Preview">
+
+  <span>Image ready</span>
+
+  <button id="clearImgBtn">Cancel</button>
+
+</div>
+
+<form class="input-bar" id="chatForm">
+
+  <input type="file" id="imageInput" accept="image/*" hidden>
+
+  <button type="button" class="icon-btn" id="pickImgBtn">📷</button>
+
+  <input class="msg-input" id="msgInput"
+
+         placeholder="Type a message..." autocomplete="off">
+
+  <button class="send-btn" type="submit">Send</button>
+
+</form>
+
+</div>
+
+<div class="modal open" id="joinModal">
+
+  <div class="modal-card">
+
+    <h2>Welcome to Estella Chat</h2>
+
+    <p>Enter your name to join the conversation.</p>
+
+    <input id="usernameInput" maxlength="24" placeholder="Your name">
+
+    <button class="btn-full" id="joinBtn">Join Chat</button>
+
+  </div>
+
+</div>
+
+<div class="modal" id="qrModal">
+
+  <div class="modal-card">
+
+    <h2>Invite a Friend</h2>
+
+    <p>Scan this QR code to join the same room.</p>
+
+    <img class="qr-img" id="qrImage" alt="QR Code">
+
+    <div class="invite-box" id="inviteUrlBox"></div>
+
+    <button class="btn-full" id="copyLinkBtn">Copy Invite Link</button>
+
+    <button class="btn-full btn-close" id="closeQrBtn">Close</button>
+
+  </div>
+
+</div>
+
+<script>
+
+"use strict";
+
+const socket = io();
+
+const params = new URLSearchParams(window.location.search);
+
+const room = params.get("room") || "general";
+
+let username = localStorage.getItem("estella_username") || "";
+
+let selectedImageData = null;
+
+const $ = id => document.getElementById(id);
+
+$("roomLabel").textContent = "Room: " + room;
+
+$("usernameInput").value = username;
+
+function currentTime() {
+
+  return new Date().toLocaleTimeString([], {
+
+    hour:"2-digit",
+
+    minute:"2-digit"
+
+  });
+
+}
+
+function addSystemMessage(text) {
+
+  const div = document.createElement("div");
+
+  div.className = "system-msg";
+
+  div.textContent = text;
+
+  $("messages").appendChild(div);
+
+  scrollMessages();
+
+}
+
+function addChatBubble(data) {
+
+  const bubble = document.createElement("div");
+
+  const isMe = data.sender_id === sessionStorage.getItem("estella_uid");
+
+  bubble.className = "bubble " + (isMe ? "me" : "other");
+
+  if (!isMe) {
+
+    const name = document.createElement("div");
+
+    name.className = "sender-name";
+
+    name.textContent = data.username || "Friend";
+
+    bubble.appendChild(name);
+
+  }
+
+  if (data.image) {
+
+    const img = document.createElement("img");
+
+    img.src = data.image;
+
+    img.alt = "Sent image";
+
+    bubble.appendChild(img);
+
+  }
+
+  if (data.text) {
+
+    const text = document.createElement("div");
+
+    text.className = "msg-text";
+
+    text.textContent = data.text;
+
+    bubble.appendChild(text);
+
+  }
+
+  const time = document.createElement("div");
+
+  time.className = "msg-time";
+
+  time.textContent = data.time || currentTime();
+
+  bubble.appendChild(time);
+
+  $("messages").appendChild(bubble);
+
+  scrollMessages();
+
+}
+
+function scrollMessages() {
+
+  const box = $("messages");
+
+  box.scrollTop = box.scrollHeight;
+
+}
+
+function joinChat() {
+
+  const name = $("usernameInput").value.trim();
+
+  if (!name) {
+
+    alert("Please enter your name.");
+
+    return;
+
+  }
+
+  username = name;
+
+  localStorage.setItem("estella_username", username);
+
+  sessionStorage.setItem(
+
+    "estella_uid",
+
+    sessionStorage.getItem("estella_uid") ||
+
+    Math.random().toString(36).slice(2, 12)
+
+  );
+
+  $("joinModal").classList.remove("open");
+
+  socket.emit("join", {
+
+    username:username,
+
+    room:room,
+
+    sender_id:sessionStorage.getItem("estella_uid")
+
+  });
+
+}
+
+$("joinBtn").addEventListener("click", joinChat);
+
+$("usernameInput").addEventListener("keydown", e => {
+
+  if (e.key === "Enter") joinChat();
+
+});
+
+socket.on("connect", () => {
+
+  if (username) joinChat();
+
+  addSystemMessage("Connected to server.");
+
+});
+
+socket.on("disconnect", () => {
+    addSystemMessage("Disconnected. Reconnecting...");
+
+});
+
+socket.on("system_message", data => {
+
+  addSystemMessage(data.text);
+
+});
+
+socket.on("chat_message", data => {
+
+  addChatBubble(data);
+
+});
+
+$("pickImgBtn").addEventListener("click", () => {
+
+  $("imageInput").click();
+
+});
+
+$("imageInput").addEventListener("change", () => {
+
+  const file = $("imageInput").files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+
+    alert("Please select an image.");
+
+    return;
+
+  }
+
+  if (file.size > 8 * 1024 * 1024) {
+
+    alert("Image must be smaller than 8 MB.");
+
+    $("imageInput").value = "";
+
+    return;
+
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = event => {
+
+    const img = new Image();
+
+    img.onload = () => {
+
+      const maxSide = 900;
+
+      let width = img.width;
+
+      let height = img.height;
+
+      if (width > maxSide || height > maxSide) {
+
+        const ratio = maxSide / Math.max(width, height);
+
+        width = Math.round(width * ratio);
+
+        height = Math.round(height * ratio);
+
+      }
+
+      const canvas = document.createElement("canvas");
+
+      canvas.width = width;
+
+      canvas.height = height;
+
+      canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+
+      selectedImageData = canvas.toDataURL("image/jpeg", 0.78);
+
+      $("previewImg").src = selectedImageData;
+
+      $("previewBar").classList.add("active");
+
+    };
+
+    img.onerror = () => alert("Could not read image.");
+
+    img.src = event.target.result;
+
+  };
+
+  reader.onerror = () => alert("Image loading failed.");
+
+  reader.readAsDataURL(file);
+
+});
+
+$("clearImgBtn").addEventListener("click", () => {
+
+  selectedImageData = null;
+
+  $("imageInput").value = "";
+
+  $("previewImg").src = "";
+
+  $("previewBar").classList.remove("active");
+
+});
+
+$("chatForm").addEventListener("submit", event => {
+
+  event.preventDefault();
+
+  const text = $("msgInput").value.trim();
+
+  if (!text && !selectedImageData) return;
+
+  if (!socket.connected) {
+
+    alert("Not connected to server.");
+
+    return;
+
+  }
+
+  socket.emit("chat_message", {
+
+    room:room,
+
+    sender_id:sessionStorage.getItem("estella_uid"),
+
+    username:username,
+
+    text:text,
+
+    image:selectedImageData,
+
+    time:currentTime()
+
+  });
+
+  $("msgInput").value = "";
+
+  selectedImageData = null;
+
+  $("imageInput").value = "";
+
+  $("previewImg").src = "";
+
+  $("previewBar").classList.remove("active");
+
+});
+
+$("openQrBtn").addEventListener("click", async () => {
+
+  try {
+
+    $("inviteUrlBox").textContent = "Creating invitation...";
+
+    $("qrModal").classList.add("open");
+
+    const response = await fetch(
+
+      "/api/qr?room=" + encodeURIComponent(room)
+
+    );
+
+    if (!response.ok) {
+
+      throw new Error("QR endpoint returned " + response.status);
+
+    }
+
+    const data = await response.json();
+
+    if (!data.qr_image || !data.invite_url) {
+
+      throw new Error("Invalid QR response from server.");
+
+    }
+
+    $("qrImage").src = data.qr_image;
+
+    $("inviteUrlBox").textContent = data.invite_url;
+
+  } catch (error) {
+
+    $("inviteUrlBox").textContent = "QR Error: " + error.message;
+
+    $("qrImage").removeAttribute("src");
+
+  }
+
+});
+
+$("closeQrBtn").addEventListener("click", () => {
+
+  $("qrModal").classList.remove("open");
+
+});
+
+$("copyLinkBtn").addEventListener("click", async () => {
+
+  const link = $("inviteUrlBox").textContent;
+
+  if (!link.startsWith("http")) {
+
+    alert("No invitation link available.");
+
+    return;
+
+  }
+
+  try {
+
+    await navigator.clipboard.writeText(link);
+
+    $("copyLinkBtn").textContent = "Copied!";
+
+    setTimeout(() => {
+
+      $("copyLinkBtn").textContent = "Copy Invite Link";
+
+    }, 1500);
+
+  } catch {
+
+    alert("Could not copy link. Please copy it manually.");
+
+  }
+
+});
+
+</script>
+
+</body>
+
+</html>
